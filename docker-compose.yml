@@ -1,0 +1,54 @@
+services:
+  whatsapp-mcp:
+    build:
+      context: ./whatsapp-mcp
+    container_name: whatsapp-mcp
+    restart: unless-stopped
+    environment:
+      WHATSAPP_MCP_AUTH_TOKEN: "${WHATSAPP_MCP_AUTH_TOKEN:?Set WHATSAPP_MCP_AUTH_TOKEN in Docker Manager}"
+      WHATSAPP_MCP_DATA_DIR: /data
+      WHATSAPP_MCP_HOST: 0.0.0.0
+      WHATSAPP_MCP_PORT: 3456
+      WHATSAPP_MCP_ENABLE_SEND: "${WHATSAPP_MCP_ENABLE_SEND:-false}"
+      WHATSAPP_MCP_STRICT_READONLY: "${WHATSAPP_MCP_STRICT_READONLY:-true}"
+      WHATSAPP_MCP_ALLOWLIST_ENABLED: "${WHATSAPP_MCP_ALLOWLIST_ENABLED:-true}"
+      WHATSAPP_MCP_ALLOWLIST_FILE: /data/allowed_contacts.json
+      WHATSAPP_MCP_ALLOWED_CONTACTS: "${WHATSAPP_MCP_ALLOWED_CONTACTS:-}"
+      WHATSAPP_MCP_TRUST_PROXY: "true"
+    # Internal Docker network only — exposed exclusively through Cloudflare Tunnel (zero open VPS ports).
+    expose:
+      - "3456"
+    volumes:
+      - whatsapp_data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: whatsapp-mcp-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: "${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in Docker Manager}"
+    depends_on:
+      - whatsapp-mcp
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+volumes:
+  whatsapp_data:

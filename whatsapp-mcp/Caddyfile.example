@@ -1,0 +1,14 @@
+# Replace with your domain pointing to your GCP VM's static IP.
+# Caddy automatically provisions and renews Let's Encrypt TLS 1.3 certificates.
+wa-mcp.yourdomain.com {
+    reverse_proxy 127.0.0.1:3456 {
+        flush_interval -1
+    }
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+    }
+}
