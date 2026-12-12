@@ -1,7 +1,7 @@
 services:
   whatsapp-mcp:
     build:
-      context: ./whatsapp-mcp
+      context: https://github.com/cjelliman/mcp-whatsapp.git#main:whatsapp-mcp
     container_name: whatsapp-mcp
     restart: unless-stopped
     environment:
